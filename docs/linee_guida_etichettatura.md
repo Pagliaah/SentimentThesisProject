@@ -27,36 +27,34 @@ nessuno dei due), non se il fatto di cui parla è bello o brutto e non se siamo 
    → **negativo**.
 4. Ci sono **entrambi**? Vince la parte nettamente prevalente; se nessuna prevale → **neutro**.
 5. Non c'è né l'uno né l'altro, oppure non si capisce senza contesto → **neutro**.
+6. Valutare severamente il sarcasmo → a meno di casi ovvi è preferibile tendere al **negativo**
 
 ---
 
-## 3. Casi ambigui: regole fisse
+## 3. Rafforzativi variabili
+
+In aiuto a capire la tendenza del commento è consigliato attribuire dei valori ad amplificatori e attenuatori:
+
+- polarità base: elemento **positivo** = **+1**, elemento **negativo** = **-1**.
+- attenuatori: parole come *poco*, *quasi*, *appena* → dimezzano il punteggio (**+** o **- 0.5**).
+- amplificatori: parole come *molto*, *davvero*, *parecchio* → aggiungono al punteggio **+** o **- 0.5**.
+- amplificatori forti: l'uso di maiuscolo o di parole come *assolutamente*, *pessimo*, *straordinario* → aggiungono al punteggio **+** o **-1**
+
+---
+
+## 4. Casi ambigui: regole fisse
 
 | Caso | Regola | Esempio |
 |---|---|---|
-| **Insulti e offese** | negativo, anche se brevi | "Che idioti" → negativo |
 | **Volgarità come enfasi positiva** | positivo: conta l'atteggiamento, non la parolaccia | "Cazzo che bravo!" → positivo |
 | **Ironia o sarcasmo ostile** (si prende in giro, si attacca) | negativo | "Complimenti, davvero un gran lavoro 🙄" (tono di scherno) → negativo |
-| **Ironia divertente** (battuta simpatica, scherzo affettuoso) | positivo | "Sei un mito, ormai ti chiamiamo rettore a vita 😂" → positivo |
-| **Ironia di cui non si capisce il tono dal solo testo** | neutro | "Beh, certo, come no" → neutro |
-| **Domanda** | neutro; se il tono è nettamente positivo o negativo, segue il tono | "Dove ci si iscrive?" → neutro; "Che bello! Dove ci si iscrive?" → positivo |
-| **Sole emoji con significato netto** | quella: 👏 ❤️ 🔥 🥰 😍 🎉 👍 → positivo; 🖕 😡 👎 🤮 → negativo | "👏👏👏" → positivo |
-| **Sole emoji ambigue o contrastanti** | neutro: 😂 🙏 🤔 👀 😅 😮 | "😂" → neutro |
-| **Emoji non in elenco** | chiediti se una persona qualunque la leggerebbe così; se no, neutro | |
+| **Ironia divertente** (battuta simpatica, scherzo affettuoso) | positivo | "Sei un mito, ormai ti chiamiamo dottore a vita 😂" → positivo |
+| **Ironia di cui non si capisce il tono dal solo testo** | negativo | "Beh, certo, come no" → negativo |
+| **Domanda** | generalmente neutro; controllare il tono | "Dove ci si iscrive?" → neutro; "Che bello! Dove ci si iscrive?" → positivo |
+| **Sole emoji** | "👏 ❤️ 🔥" → positivo; "🖕 😡 👎 " → negativo; neutro se ambiguo ||
 | **Solo menzioni** (`@user @user`) | neutro | "@user guarda!" → neutro |
 | **Auguri, congratulazioni, ringraziamenti, incoraggiamenti** | positivo | "Buon lavoro!" → positivo |
 | **Condoglianze, dispiacere, tristezza** | negativo: si valuta l'emozione espressa, non la gentilezza del gesto | "Condoglianze alla famiglia" → negativo |
-| **Opinione su un argomento** | si valuta l'atteggiamento di chi scrive verso ciò di cui parla | "Finalmente una scelta giusta" → positivo; "Decisione sbagliata" → negativo |
 | **Misto** (complimento e critica) | prevalente; se alla pari, neutro | "Bellissimo evento, peccato per l'organizzazione" → neutro |
 | **Spam, pubblicità, link, "seguimi"** | neutro | |
-| **Lingua straniera** | etichetta se la capisci; se non la capisci, neutro | |
-| **Ripetizioni** (parole o emoji ripetute) | contano come una sola | "Bravo bravo bravo!!!" → positivo |
 | **Dubbio finale** | scegliere l'interpretazione più probabile per una persona qualunque; se non ce n'è una più probabile, neutro | |
-
----
-
-## Registro delle eventuali modifiche alle regole
-
-| Data | Modifica | Motivo |
-|---|---|---|
-| | | |
