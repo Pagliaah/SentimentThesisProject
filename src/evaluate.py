@@ -37,7 +37,11 @@ from pathlib import Path
 
 import pandas as pd
 from scipy.stats import binomtest
-from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
+from sklearn.metrics import confusion_matrix, precision_recall_fscore_support, cohen_kappa_score
+
+import matplotlib.pyplot as plt
+
+import numpy as np
 
 
 # ---------------------------------------------------------------------
@@ -148,6 +152,10 @@ def make_subsets(merged):
 #   macro_precision / macro_recall / macro_f1
 #                                    medie delle tre classi con lo STESSO peso ciascuna
 #                                    (non risentono dello sbilanciamento tra classi)
+#   cohen_kappa                      Kappa di Cohen non pesato (accordo oltre il caso)
+#   qwk                              Quadratic Weighted Kappa su scala ordinale
+#                                    negativo < neutro < positivo (penalizza di piu'
+#                                    le inversioni di polarita' rispetto agli errori sul neutro)
 #   f1_positivo / f1_negativo / f1_neutro
 #                                    F1 di ogni classe (vuoto se in questi commenti non
 #                                    ce n'e' nessuno)
@@ -164,6 +172,9 @@ def compute_metrics(merged):
         _, _, f1_each, support = precision_recall_fscore_support(
             y_true, y_pred, labels=list(LABELS), average=None, zero_division=0)
 
+        kappa = cohen_kappa_score(y_true, y_pred, labels=list(LABELS))
+        qwk = cohen_kappa_score(y_true, y_pred, labels=list(LABELS), weights="quadratic")
+
         row = {
             "model": model,
             "version": version,
@@ -172,6 +183,8 @@ def compute_metrics(merged):
             "macro_precision": float(precision),
             "macro_recall": float(recall),
             "macro_f1": float(f1),
+            "cohen_kappa": float(kappa),
+            "qwk": float(qwk),
         }
         for label, value, n_true in zip(LABELS, f1_each, support):
             row[f"f1_{label}"] = float(value) if n_true > 0 else float("nan")
@@ -427,12 +440,119 @@ def save_results(results, out_dir=RESULTS_DIR):
                     "n": int(matrix.loc[true_row, pred_col]),
                 })
     pd.DataFrame(confusion_rows).to_csv(out / "confusioni.csv", index=False)
+    
+    # Salva gli 8 grafici principali: Macro-F1 e QWK per ciascun sottoinsieme
+    for metric_col, label in (("macro_f1", "Macro-F1"), ("qwk", "Quadratic Weighted Kappa (QWK)")):
+        for subset in ("tutti", "con_emoji", "solo_emoji", "senza_neutro"):
+            part = results["metrics"][results["metrics"]["subset"] == subset]
+            if part.empty:
+                continue
+            fig = plot_metric(part, metric_col, f"{label} per modello e versione del testo ({subset})")
+            fig.savefig(out / f"{metric_col}_{subset}.png", dpi=150)
+            plt.close(fig)
 
-    everyone = results["metrics"][results["metrics"]["subset"] == "tutti"]
-    plot_metric(everyone, "macro_f1", "Macro-F1 per modello e versione del testo (tutti i commenti)") \
-        .savefig(out / "macro_f1.png", dpi=150)
-    plot_confusions(results["confusions"]).savefig(out / "matrici_confusione.png", dpi=150)
+    # Salva il grafico corrette vs errori lievi vs inversioni
+    fig_err = plot_error_breakdown(results["merged"])
+    fig_err.savefig(out / "corrette_vs_errori.png", dpi=150, bbox_inches="tight")
+    plt.close(fig_err)
+
+    # Salva le matrici di confusione
+    fig_conf = plot_confusions(results["confusions"])
+    fig_conf.savefig(out / "matrici_confusione.png", dpi=150, bbox_inches="tight")
+    plt.close(fig_conf)
+
     print(f"\nRisultati salvati in {out}")
+
+
+# Grafico a barre orizzontali impilate: etichette corrette, errori lievi (neutro)
+# e inversioni di polarita' (positivo <-> negativo) sul totale dei commenti.
+def plot_error_breakdown(merged):
+    ord_map = {"negativo": 0, "neutro": 1, "positivo": 2}
+
+    rows = []
+    for (model, version), g in merged.groupby(["model", "version"], sort=False):
+        dist = (g["label_true"].map(ord_map) - g["label_pred"].map(ord_map)).abs()
+        n_tot = len(g)
+        corrette = int((dist == 0).sum())
+        lievi = int((dist == 1).sum())
+        gravi = int((dist == 2).sum())
+        rows.append({
+            "model": model,
+            "version": version,
+            "n": n_tot,
+            "corrette": corrette,
+            "lievi": lievi,
+            "gravi": gravi,
+            "acc": corrette / n_tot * 100,
+        })
+
+    summary = pd.DataFrame(rows)
+    model_order = (
+        summary.groupby("model", sort=False)["corrette"]
+        .max()
+        .sort_values(ascending=False)
+        .index.tolist()
+    )
+    version_order = list(dict.fromkeys(summary["version"]))
+
+    summary["model"] = pd.Categorical(summary["model"], categories=model_order, ordered=True)
+    summary["version"] = pd.Categorical(summary["version"], categories=version_order, ordered=True)
+    plot_df = summary.sort_values(["model", "version"]).iloc[::-1].reset_index(drop=True)
+
+    N = int(plot_df["n"].max())
+    n_versions = len(version_order)
+
+    y_pos = []
+    pos = 0.0
+    for i in range(len(plot_df)):
+        y_pos.append(pos)
+        pos += 1.0
+        if (i + 1) % n_versions == 0:
+            pos += 0.45
+    y_pos = np.array(y_pos)
+    bar_h = 0.78
+
+    fig, ax = plt.subplots(figsize=(11, 6.2), dpi=150)
+
+    ax.barh(y_pos, plot_df["corrette"], height=bar_h, color="#2E8B57", label="Corrette")
+    ax.barh(y_pos, plot_df["lievi"], left=plot_df["corrette"], height=bar_h,
+            color="#F0AD4E", label='Errore lieve (coinvolge "neutro")')
+    ax.barh(y_pos, plot_df["gravi"], left=plot_df["corrette"] + plot_df["lievi"], height=bar_h,
+            color="#D9534F", label="Inversione di polarità (pos ↔ neg)")
+
+    for i, row in plot_df.iterrows():
+        y = y_pos[i]
+        corr_str = f"{row['corrette']:,}".replace(",", ".")
+        acc_str = f"{row['acc']:.1f}%".replace(".", ",")
+        ax.text(row["corrette"] / 2, y, f"{corr_str} ({acc_str})",
+                va="center", ha="center", color="white", fontweight="bold", fontsize=9.5)
+        if row["lievi"] >= N * 0.055:
+            ax.text(row["corrette"] + row["lievi"] / 2, y,
+                    f"{row['lievi']:,}".replace(",", "."),
+                    va="center", ha="center", color="#222222", fontsize=8.5, fontweight="bold")
+        if row["gravi"] >= N * 0.045:
+            ax.text(row["corrette"] + row["lievi"] + row["gravi"] / 2, y,
+                    f"{row['gravi']:,}".replace(",", "."),
+                    va="center", ha="center", color="white", fontsize=8.5, fontweight="bold")
+
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels([f"{r['model']} [{r['version']}]" for _, r in plot_df.iterrows()], fontsize=9.5)
+    ax.set_xlim(0, N * 1.035)
+    ax.axvline(N, color="#444444", linestyle="--", linewidth=1, alpha=0.75)
+    ax.text(N - N * 0.006, y_pos[-1] + 0.55, f"Totale = {N:,}".replace(",", "."),
+            ha="right", va="bottom", fontsize=9, color="#444444", fontweight="bold")
+
+    ax.set_xlabel(f"Numero di commenti (su {N:,} totali)".replace(",", "."), fontsize=10)
+    ax.set_title("Etichette corrette e tipologia di errore per modello e versione del testo",
+                 fontsize=12, fontweight="bold", pad=28)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.48, 1.075), ncol=3, frameon=False, fontsize=9)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="x", linestyle=":", alpha=0.4)
+    ax.set_axisbelow(True)
+
+    fig.tight_layout()
+    return fig
 
 
 # ---------------------------------------------------------------------
@@ -538,10 +658,10 @@ def main():
     parser = argparse.ArgumentParser(
         description="Valuta i modelli: predizioni contro le etichette scritte a mano.",
         epilog="""esempi:
-  python src/evaluate.py                    tutte le tabelle a video
-  python src/evaluate.py --errors 5         SOLO 5 commenti sbagliati per ogni modello e versione
-  python src/evaluate.py --sets 00 01       solo con i set di etichette 00 e 01
-  python src/evaluate.py --save             tutte le tabelle + CSV e grafici in data/results/""",
+                            python src/evaluate.py                    tutte le tabelle a video
+                            python src/evaluate.py --errors 5         SOLO 5 commenti sbagliati per ogni modello e versione
+                            python src/evaluate.py --sets 00 01       solo con i set di etichette 00 e 01
+                            python src/evaluate.py --save             tutte le tabelle + CSV e grafici in data/results/""",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--predictions", default=str(PREDICTIONS_PATH),
