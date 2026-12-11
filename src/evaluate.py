@@ -52,7 +52,7 @@ PREDICTIONS_PATH = ROOT_DIR / "data" / "predictions" / "predizioni.csv"
 RESULTS_DIR = ROOT_DIR / "data" / "results"       # cartella dentro data/, ignorata da git
 
 # Le stesse etichette di models.py e preprocessing.py.
-LABELS = ("positivo", "negativo", "neutro")
+LABELS = ("positivo", "neutro", "negativo")
 
 # Le due versioni del testo create da preprocessing.prepare_comments().
 VERSION_CLEAN = "text_clean"
